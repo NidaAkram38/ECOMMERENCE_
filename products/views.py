@@ -1,43 +1,3 @@
-# from rest_framework import generics, filters
-# from django_filters.rest_framework import DjangoFilterBackend
-# from .models import Product, Category
-# from .serializers import ProductSerializer, CategorySerializer
-# from .filters import ProductFilter
-# from core.permissions import IsAdminOrReadOnly
-
-# class ProductListCreateView(generics.ListCreateAPIView):
-#     """GET -> list access by anyone | POST -> create by admin only"""
-#     queryset = Product.objects.all()
-#     serializer_class = ProductSerializer
-#     permission_classes = [IsAdminOrReadOnly]
-#     filter_backends = [DjangoFilterBackend, filters.SearchFilter, filters.OrderingFilter]
-#     filterset_class = ProductFilter
-#     search_fields = ['name', 'description', 'category__name']
-#     ordering_fields = ['price', 'name', 'stock']    ## kis order mn cheezien display hon
-
-# class ProductDetailView(generics.RetrieveUpdateDestroyAPIView):
-#     """GET by anyone | PUT/PATCH/DELETE by admin only"""
-#     queryset = Product.objects.all()
-#     serializer_class = ProductSerializer
-#     permission_classes = [IsAdminOrReadOnly]
-
-
-# class CategoryListCreateView(generics.ListCreateAPIView):
-#     queryset = Category.objects.all()
-#     serializer_class = CategorySerializer
-#     permission_classes = [IsAdminOrReadOnly]
-
-
-# class CategoryDetailView(generics.RetrieveUpdateDestroyAPIView):
-#     queryset = Category.objects.all()
-#     serializer_class = CategorySerializer
-#     permission_classes = [IsAdminOrReadOnly]
-
-
-
-
-
-
 from rest_framework.views import APIView
 from django.db import models
 from rest_framework import status
@@ -45,6 +5,7 @@ from rest_framework.response import Response
 from .models import Product, Category
 from .serializers import ProductSerializer, CategorySerializer
 from core.permissions import IsAdminOrReadOnly
+from rest_framework.pagination import PageNumberPagination
 
 class ProductListView(APIView):
     """GET -> list access by anyone all products with filter/search/ordering"""
@@ -97,37 +58,49 @@ class ProductListView(APIView):
                 products = searched_products
                         
             ordering = params.get('ordering')
-            allowed_ordering_fields = ['price', '-price', 'name', '-name', 'stock', '-stock']
-            if ordering in allowed_ordering_fields:
-                products = products.order_by(ordering)
-                        
-            serializer = ProductSerializer(products, many=True)
-            response_data = {
+            ordering_map = {
+                'price': 'price',
+                '-price': '-price',
+                'name': 'name',
+                '-name': '-name',
+                'stock': 'stock',
+                '-stock': '-stock',
+                'newest': '-created_at',
+                '-newest': 'created_at'
+            }
+            if ordering in ordering_map:
+                products = products.order_by(ordering_map[ordering])
+            else:
+                products = products.order_by('-created_at')  # Default ordering if none or invalid provided
+                
+            paginator = PageNumberPagination()
+            paginator.page_size = 10
+            page = paginator.paginate_queryset(products, request)
+            serializer = ProductSerializer(page, many=True)
+            
+            return paginator.get_paginated_response({
                 "messages": "List of products" if products.exists() else "No products found with the given filter.",
                 "notes": messages,
-                "count": products.count(),
                 "data": serializer.data
-                    }
-            return Response(response_data, status=status.HTTP_200_OK)
+            })
+            # allowed_ordering_fields = ['price', '-price', 'name', '-name', 'stock', '-stock']
+            # if ordering in allowed_ordering_fields:
+            #     products = products.order_by(ordering)
+                        
+            # serializer = ProductSerializer(products, many=True)
+            # response_data = {
+            #     "messages": "List of products" if products.exists() else "No products found with the given filter.",
+            #     "notes": messages,
+            #     "count": products.count(),
+            #     "data": serializer.data
+            #         }
+            # return Response(response_data, status=status.HTTP_200_OK)
         
         except Exception as e:
                 return Response(
                     {"message": "Something went wrong while fetching products.", "error": str(e)},
                 status=status.HTTP_500_INTERNAL_SERVER_ERROR
                 )
-        
-    
-    # def post(self, request):
-    #     return Response({"message": "POST method is not allowed on this endpoint."}, status=status.HTTP_405_METHOD_NOT_ALLOWED)
-    
-    # def put(self, request):
-    #     return Response({"message": "PUT method is not allowed on this endpoint."}, status=status.HTTP_405_METHOD_NOT_ALLOWED)
-    
-    # def patch(self, request):
-    #     return Response({"message": "PATCH method is not allowed on this endpoint."}, status=status.HTTP_405_METHOD_NOT_ALLOWED)
-    
-    # def delete(self, request):
-    #     return Response({"message": "DELETE method is not allowed on this endpoint."}, status=status.HTTP_405_METHOD_NOT_ALLOWED)
 
 class ProductCreateView(APIView):
     """POST -> create product by admin only"""
@@ -145,9 +118,6 @@ class ProductCreateView(APIView):
                 {"message": "Something went wrong while creating the product.", "error": str(e)},
                 status=status.HTTP_500_INTERNAL_SERVER_ERROR
             )
-
-    # def get(self, request):
-    #     return Response({"message": "GET method is not allowed on this endpoint."}, status=status.HTTP_405_METHOD_NOT_ALLOWED)
     
 class ProductDetailView(APIView):
     """GET by anyone | PUT/PATCH/DELETE by admin only for specific product"""
@@ -166,16 +136,6 @@ class ProductDetailView(APIView):
         
         serializer = ProductSerializer(product)
         return Response({"message": "Product detail", "data": serializer.data}, status=status.HTTP_200_OK)
-
-    # def put(self, request, pk):
-    #     product = self.get_object(pk)
-    #     if not product:
-    #         return Response({"message": "Product not found."}, status=status.HTTP_404_NOT_FOUND)
-        
-    #     serializer = ProductSerializer(product, data=request.data)
-    #     serializer.is_valid()
-    #     serializer.save()
-    #     return Response({"message": "Product updated", "data": serializer.data}, status=status.HTTP_200_OK)
     
     def patch(self, request, pk):
         try:
@@ -251,16 +211,6 @@ class CategoryDetailView(APIView):
 
         serializer = CategorySerializer(category)
         return Response({"message": "Category detail", "data": serializer.data}, status=status.HTTP_200_OK)
-
-    # def put(self, request, pk):
-    #     category = self.get_object(pk)
-    #     if not category:
-    #         return Response({"message": "Category not found."}, status=status.HTTP_404_NOT_FOUND)
-
-    #     serializer = CategorySerializer(category, data=request.data)
-    #     serializer.is_valid()
-    #     serializer.save()
-    #     return Response({"message": "Category updated", "data": serializer.data}, status=status.HTTP_200_OK)
 
     def patch(self, request, pk):
         try:

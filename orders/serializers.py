@@ -1,6 +1,8 @@
 from django.db import transaction
 from rest_framework import serializers
-from .models import Order, OrderItem
+
+from coupons.models import Coupon
+from .models import Order, OrderItem, OrderStatusHistory
 from products.models import Product
 
 class OrderInputSerializer(serializers.Serializer):   ##customer tells product and its quantity
@@ -31,6 +33,7 @@ class OrderSerializer(serializers.ModelSerializer):
     order_id = serializers.IntegerField(source='id', read_only=True)
     items = OrderItemSerializer(many=True, read_only=True, source='order_items')
     user = serializers.CharField(source='user.username', read_only=True)
+    coupon_code = serializers.CharField(source='coupon.code', read_only=True)
 
     class Meta:
         model = Order
@@ -41,15 +44,28 @@ class OrderSerializer(serializers.ModelSerializer):
             'total_price',
             'status',
             'created_at',
-            'updated_at'
+            'updated_at',
+            'coupon_code',
+            'discount_amount'
             ]
         
 class OrderCreateSerializer(serializers.ModelSerializer):
     items = OrderInputSerializer(many=True, write_only=True)    ## selecting order items for placing order
+    coupon_code = serializers.CharField(write_only=True, required=False, allow_blank=True)  ##coupon code for discount
 
     class Meta:
         model = Order
-        fields = ['id', 'items', 'user', 'total_price', 'status', 'created_at', 'updated_at']   ##creating items
+        fields = [               ##creating items
+            'id', 
+            'items', 
+            'user', 
+            'total_price', 
+            'status', 
+            'created_at', 
+            'updated_at', 
+            'coupon_code', 
+            'discount_amount'
+            ]   
         read_only_fields = ['user', 'total_price', 'status', 'created_at', 'updated_at']
 
     def validate_items(self, items):           
@@ -59,8 +75,8 @@ class OrderCreateSerializer(serializers.ModelSerializer):
     
     def create(self, validated_data):   ## reduce item when purchased
         items_data = validated_data.pop('items')
+        coupon_code = validated_data.pop('coupon_code', '').strip()
         user = self.context['request'].user
-    
     
         with transaction.atomic():    ##calculate total price 
             product_ids = [item['products'].id for item in items_data]
@@ -72,7 +88,17 @@ class OrderCreateSerializer(serializers.ModelSerializer):
                     raise serializers.ValidationError(
                         f"Only {product.stock} units of '{product.name}' are available.")
                     
+            coupon=None
+            if coupon_code:
+                try:
+                    coupon = Coupon.objects.select_for_update().get(code=coupon_code)
+                except Coupon.DoesNotExist:
+                    raise serializers.ValidationError("Invalid coupon code.")
+                valid, error = coupon.is_valid()
+                if not valid:
+                    raise serializers.ValidationError(error)
             order = Order.objects.create(user=user)   ##create new order,price change donot effect previous order
+            OrderStatusHistory.objects.create(order=order, status=order.status, changed_by=user)  ##create order history for tracking
             total = 0
             for item in items_data:
                 product = locked_products[item['products'].id]
@@ -87,16 +113,34 @@ class OrderCreateSerializer(serializers.ModelSerializer):
                 product.stock -= quantity
                 product.save(update_fields=['stock'])
                 total += product.price * quantity
+                
+            discount_amount = 0
+            if coupon:
+                discount_amount = coupon.calculate_discount(total)
+                coupon.used_count += 1
+                coupon.save(update_fields=['used_count'])
+            order.coupon = coupon
+            order.discount_amount = discount_amount
+            order.total_price = total-discount_amount
+            order.save(update_fields=['total_price', 'discount_amount', 'coupon'])
 
-            order.total_price = total
-            order.save(update_fields=['total_price'])
+            # order.total_price = total
+            # order.save(update_fields=['total_price'])
 
         return order
     
     def to_representation(self, instance): ##showing all the details to user after placing order
         return OrderSerializer(instance, context=self.context).data
-
+        
 class OrderStatusUpdateSerializer(serializers.ModelSerializer):
+    
     class Meta:
         model = Order
         fields = ['id', 'status']
+        
+class OrderStatusHistorySerializer(serializers.ModelSerializer):
+    changed_by = serializers.CharField(source='changed_by.username', read_only=True, default=None)
+    
+    class Meta:
+        model = OrderStatusHistory
+        fields = ['id', 'status', 'changed_at', 'changed_by']     
