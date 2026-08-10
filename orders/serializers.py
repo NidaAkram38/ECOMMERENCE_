@@ -35,7 +35,8 @@ class OrderSerializer(serializers.ModelSerializer):
     user = serializers.CharField(source='user.username', read_only=True)
     coupon_code = serializers.CharField(source='coupon.code', read_only=True)
 
-    class Meta:
+    '''It includes the fields that are relevant for displaying order details'''
+    class Meta:                       
         model = Order
         fields = [
             'order_id',
@@ -82,6 +83,7 @@ class OrderCreateSerializer(serializers.ModelSerializer):
             product_ids = [item['products'].id for item in items_data]
             locked_products = {p.id: p for p in Product.objects.select_for_update().filter(id__in=product_ids)}  ##stock is enough or not for placing order
             
+            
             for item in items_data:  ##to prevent race conditions 
                 product = locked_products[item['products'].id]
                 if item['quantity'] > product.stock:
@@ -100,19 +102,43 @@ class OrderCreateSerializer(serializers.ModelSerializer):
             order = Order.objects.create(user=user)   ##create new order,price change donot effect previous order
             OrderStatusHistory.objects.create(order=order, status=order.status, changed_by=user)  ##create order history for tracking
             total = 0
+            
+            '''issue -> loop key andr hr item ka alg db call hora hai,agr 5 items hai tu 10 queries hai 5 insert 
+            aur 5 update,agr 100 items honge tu 200 queries hongi 
+            sol -> 1st python list bnae and last mn ek hi bulk call(multiple records in one request) kre aur db hit kre'''
+            # for item in items_data:
+            #     product = locked_products[item['products'].id]
+            #     quantity = item['quantity']
+                
+            #     order_item = OrderItem.objects.create(
+            #         order=order,
+            #         product=product,
+            #         quantity=quantity,
+            #         price=product.price
+            #     )
+            #     product.stock -= quantity
+            #     product.save(update_fields=['stock'])
+            #     total += product.price * quantity
+            
+            order_items = []   ##python list
             for item in items_data:
-                product = locked_products[item['products'].id]
+                product = locked_products[item['products'].id]   ##dict
                 quantity = item['quantity']
                 
-                order_item = OrderItem.objects.create(
+                '''making objects in memory, not saved in db yet'''
+                order_items.append(OrderItem(       
                     order=order,
                     product=product,
                     quantity=quantity,
                     price=product.price
-                )
+                ))
                 product.stock -= quantity
-                product.save(update_fields=['stock'])
                 total += product.price * quantity
+                '''call db to store all items at once'''
+            OrderItem.objects.bulk_create(order_items)
+            '''2 customers are trying to buy same product but if 1 purchases it will be 
+            out of stock for 2nd customer,so we need to lock the product for 1st customer and update stock in db'''
+            Product.objects.bulk_update(locked_products.values(), ['stock'])
                 
             discount_amount = 0
             if coupon:
@@ -123,9 +149,6 @@ class OrderCreateSerializer(serializers.ModelSerializer):
             order.discount_amount = discount_amount
             order.total_price = total-discount_amount
             order.save(update_fields=['total_price', 'discount_amount', 'coupon'])
-
-            # order.total_price = total
-            # order.save(update_fields=['total_price'])
 
         return order
     

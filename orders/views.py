@@ -1,9 +1,50 @@
 from rest_framework.views import APIView
+from rest_framework import permissions, status
+from rest_framework.response import Response
+from rest_framework.pagination import PageNumberPagination
 from .models import Order, OrderStatusHistory
 from .serializers import OrderSerializer, OrderCreateSerializer, OrderStatusUpdateSerializer, OrderStatusHistorySerializer
 from core.permissions import IsOwnerOrAdmin
-from rest_framework import permissions, status
-from rest_framework.response import Response
+
+'''issue-> run separate queries for each item in the order, 
+which can be inefficient for large orders.
+sol-> use select_related and prefetch_related to optimize db 
+queries and reduce the number of queries made.'''
+# class OrderListView(APIView):
+#     """GET -> user apne orders dekhega and admin: sabke | POST -> place new order"""
+#     permission_classes = [permissions.IsAuthenticated]
+    
+#     def get(self, request):
+#         try:
+#             user = request.user
+#             if user.is_staff:
+#                 orders = Order.objects.all()
+#             else:
+#                 orders = Order.objects.filter(user=user)
+
+#             status_param = request.query_params.get('status')
+#             if status_param:
+#                 orders = orders.filter(status=status_param)
+
+#             username_param = request.query_params.get('user__username')
+#             if username_param:
+#                 if not user.is_staff:
+#                     return Response({"message": "Only admin can filter by username."}, status=status.HTTP_403_FORBIDDEN)
+#                 orders = orders.filter(user__username=username_param)
+
+#             serializer = OrderSerializer(orders, many=True)
+#             return Response(
+#                 {"message": "List of orders", "count": orders.count(), "data": serializer.data},
+#                 status=status.HTTP_200_OK
+#             )
+            
+#         except Exception as e:
+#             return Response(
+#                 {"message": "Failed to retrieve orders.", "error": str(e)},
+#                 status=status.HTTP_500_INTERNAL_SERVER_ERROR
+#             )
+
+
 
 class OrderListView(APIView):
     """GET -> user apne orders dekhega and admin: sabke | POST -> place new order"""
@@ -13,9 +54,9 @@ class OrderListView(APIView):
         try:
             user = request.user
             if user.is_staff:
-                orders = Order.objects.all()
+                orders = Order.objects.all().select_related('user', 'coupon').prefetch_related('order_items__product')
             else:
-                orders = Order.objects.filter(user=user)
+                orders = Order.objects.filter(user=user).select_related('user', 'coupon').prefetch_related('order_items__product')
 
             status_param = request.query_params.get('status')
             if status_param:
@@ -24,14 +65,20 @@ class OrderListView(APIView):
             username_param = request.query_params.get('user__username')
             if username_param:
                 if not user.is_staff:
-                    return Response({"message": "Only admin can filter by username."}, status=status.HTTP_403_FORBIDDEN)
+                    return Response(
+                        {"message": "Only admin can filter by username."}, 
+                        status=status.HTTP_403_FORBIDDEN)
                 orders = orders.filter(user__username=username_param)
 
-            serializer = OrderSerializer(orders, many=True)
-            return Response(
-                {"message": "List of orders", "count": orders.count(), "data": serializer.data},
-                status=status.HTTP_200_OK
-            )
+            paginator = PageNumberPagination()                        
+            paginator.page_size = 10
+            page = paginator.paginate_queryset(orders, request)
+            serializer = OrderSerializer(page, many=True)
+
+            return paginator.get_paginated_response({
+                "message": "List of orders",
+                "data": serializer.data
+            })
             
         except Exception as e:
             return Response(
@@ -75,7 +122,7 @@ class OrderDetailView(APIView):
             
             serializer = OrderSerializer(order)
             return Response(
-                {"message": "Order detail", "data": serializer.data},
+                {"message": "Order detail", **serializer.data},
                 status=status.HTTP_200_OK
             )
         
@@ -141,7 +188,7 @@ class OrderStatusUpdateView(APIView):
         OrderStatusHistory.objects.create(order=order, status=order.status, changed_by=request.user)
 
         return Response(
-            {"message": "Order status updated successfully", "data": OrderSerializer(order).data},
+            {"message": "Order status updated successfully", **OrderSerializer(order).data},
             status=status.HTTP_200_OK
         )
     
@@ -161,7 +208,9 @@ class OrderStatusHistoryView(APIView):
     def get(self, request, pk):
         order = self.get_object(pk, request.user)
         if not order:
-            return Response({"message": "Order not found."}, status=status.HTTP_404_NOT_FOUND)
+            return Response(
+                {"message": "Order not found."}, 
+                status=status.HTTP_404_NOT_FOUND)
 
         history = order.status_history.all()
         serializer = OrderStatusHistorySerializer(history, many=True)

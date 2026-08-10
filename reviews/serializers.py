@@ -4,7 +4,7 @@ from .models import Review
 
 class ReviewSerializer(serializers.ModelSerializer):
     username = serializers.CharField(source='user.username', read_only=True)
-
+    
     class Meta:
         model = Review
         fields = ['id', 'product', 'username', 'rating', 'comment', 'created_at', 'updated_at']
@@ -19,12 +19,11 @@ class ReviewSerializer(serializers.ModelSerializer):
         request = self.context['request']
         product = data.get('product') or getattr(self.instance, 'product', None)
 
-        # Sirf ordered product pe review — sirf creation ke waqt check (update pe product change nahi hoga)
+        # ordered product pe review — creation ke waqt check (update pe product change nahi hoga)
         if self.instance is None:
             has_ordered = OrderItem.objects.filter(
                 order__user=request.user, product=product
             ).exists()
             if not has_ordered:
                 raise serializers.ValidationError("You can only review products you have ordered.")
-
         return data

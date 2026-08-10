@@ -10,6 +10,14 @@ class Product(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
+    class Meta:
+        ## using unqiue constraints to ensure that the combination of name and category is unique, 
+        ## preventing duplicate product names within the same category
+        
+        constraints = [
+            models.UniqueConstraint(fields=['name', 'category'], name='unique_product_per_category')
+        ]
+
     def __str__(self):
         return self.name
     

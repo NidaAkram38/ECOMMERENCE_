@@ -1,3 +1,4 @@
+# from itertools import product
 from rest_framework import serializers
 from .models import Cart, CartItem
 from products.models import Product
@@ -13,18 +14,20 @@ class CartItemSerializer(serializers.ModelSerializer):
     def get_subtotal(self, obj):
         return obj.quantity * obj.product.price
     
+    # def validate_quantity(self, value):
+    #     product = data.get('product') or self.instance.product
+    #     quantity = data.get('quantity', getattr(self.instance, 'quantity', None))
+    #     if quantity is not None and quantity > product.stock:
+    #         raise serializers.ValidationError(
+    #             f"Only {product.stock} items available in stock for {product.name}.")
+    #     return self.data
+    
     def validate_quantity(self, value):
-        product = self.instance.product if self.instance else None
-
-        if product is None:
-            product_id = self.initial_data.get('product')
-            if product_id is not None:
-                try:
-                    product = Product.objects.get(pk=product_id)
-                except Product.DoesNotExist:
-                    return value
-
-        if product is not None and value > product.stock:
+        if value <= 0:
+            raise serializers.ValidationError("Quantity must be a positive integer.")
+    
+        product = getattr(self.instance, 'product', None)
+        if product and value > product.stock:
             raise serializers.ValidationError(
                 f"Only {product.stock} items available in stock for {product.name}.")
         return value

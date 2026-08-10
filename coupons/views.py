@@ -4,6 +4,7 @@ from rest_framework.response import Response
 from django.shortcuts import get_object_or_404
 from .models import Coupon
 from .serializers import CouponSerializer
+from rest_framework.pagination import PageNumberPagination
 
 class CouponListCreateView(APIView):
     """GET -> admin sab coupons dekhe | POST -> admin naya coupon banaye"""
@@ -11,8 +12,16 @@ class CouponListCreateView(APIView):
 
     def get(self, request):
         coupons = Coupon.objects.all().order_by('-created_at')
-        serializer = CouponSerializer(coupons, many=True)
-        return Response({"message": "Coupons", "data": serializer.data}, status=status.HTTP_200_OK)
+        paginator = PageNumberPagination()
+        paginator.page_size = 10
+        page = paginator.paginate_queryset(coupons, request)
+        serializer = CouponSerializer(page, many=True)
+       
+        return Response(
+            {"message": "Coupons", 
+             "count": paginator.page.paginator.count,
+             "data": serializer.data}, 
+            status=status.HTTP_200_OK)
 
     def post(self, request):
         serializer = CouponSerializer(data=request.data)

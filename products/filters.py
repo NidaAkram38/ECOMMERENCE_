@@ -8,7 +8,12 @@ class ProductFilter(django_filters.FilterSet):    ## for searching products base
 
     class Meta:
         model = Product
-        fields = ['min_price', 'max_price', 'category', 'in_stock']
+        fields = [
+            'min_price', 
+            'max_price', 
+            'category', 
+            'in_stock'
+            ]
     
     def filter_in_stock(self, queryset, name, value):
         if value:

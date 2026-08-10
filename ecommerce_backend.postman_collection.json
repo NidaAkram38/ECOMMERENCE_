@@ -32,7 +32,7 @@
                     "method": "GET",
                     "header": [],
                     "url": {
-                      "raw": "http://127.0.0.1:8000/api/products?min_price=500",
+                      "raw": "http://127.0.0.1:8000/api/products?search=plants&search=leave",
                       "protocol": "http",
                       "host": [
                         "127",
@@ -66,15 +66,13 @@
                         },
                         {
                           "key": "search",
-                          "value": "home decor",
-                          "type": "text",
-                          "disabled": true
+                          "value": "plants",
+                          "type": "text"
                         },
                         {
                           "key": "search",
-                          "value": "sunflower",
-                          "type": "text",
-                          "disabled": true
+                          "value": "leave",
+                          "type": "text"
                         },
                         {
                           "key": "in_stock",
@@ -84,8 +82,8 @@
                         },
                         {
                           "key": "min_price",
-                          "value": "500",
-                          "type": "text"
+                          "value": "5000",
+                          "disabled": true
                         },
                         {
                           "key": "search",
@@ -120,7 +118,7 @@
                     "header": [],
                     "body": {
                       "mode": "raw",
-                      "raw": "{\r\n  \"name\": \"lily\",\r\n  \"description\": \"Handmade\",\r\n  \"price\": \"25.00\",\r\n  \"stock\": 10,\r\n  \"category\": 3\r\n}",
+                      "raw": "{\r\n  \"name\": \"water lily\",\r\n  \"description\": \"Handmade\",\r\n  \"price\": \"500\",\r\n  \"stock\": 10,\r\n  \"category\": 3\r\n}",
                       "options": {
                         "raw": {
                           "language": "json"
@@ -148,7 +146,7 @@
                   "response": []
                 },
                 {
-                  "name": "New category",
+                  "name": "Add New category",
                   "request": {
                     "auth": {
                       "type": "bearer",
@@ -164,7 +162,7 @@
                     "header": [],
                     "body": {
                       "mode": "raw",
-                      "raw": "{\r\n  \"name\": \"Accessories\"\r\n}",
+                      "raw": "{\r\n  \"name\": \"Tote Bags\"\r\n}",
                       "options": {
                         "raw": {
                           "language": "json"
@@ -172,7 +170,7 @@
                       }
                     },
                     "url": {
-                      "raw": "http://127.0.0.1:8000/api/categories/",
+                      "raw": "http://127.0.0.1:8000/api/categories/create/",
                       "protocol": "http",
                       "host": [
                         "127",
@@ -184,6 +182,7 @@
                       "path": [
                         "api",
                         "categories",
+                        "create",
                         ""
                       ]
                     }
@@ -191,7 +190,7 @@
                   "response": []
                 },
                 {
-                  "name": "Add image",
+                  "name": "Add product with image",
                   "request": {
                     "auth": {
                       "type": "bearer",
@@ -210,21 +209,21 @@
                       "formdata": [
                         {
                           "key": "name",
-                          "description": "big sunflower",
+                          "description": "flowersssss",
                           "type": "text",
                           "uuid": "24d87f28-96b2-4868-926b-871b09db8fc5",
                           "contentType": "",
-                          "value": "sunflower"
+                          "value": "water lily"
                         },
                         {
                           "key": "image",
                           "type": "file",
                           "uuid": "d7f421ec-b6ac-4a31-8ccc-4f759fd1edd0",
-                          "src": "postman-cloud:///1f18becf-7b0a-4e10-b102-9f317ba15412"
+                          "src": "/C:/Users/lenovo/Desktop/drf-course-api/ecommerce_backend/products/images/daisy.jpeg"
                         },
                         {
                           "key": "price",
-                          "value": "550",
+                          "value": "600",
                           "type": "text",
                           "uuid": "eafb927e-a071-4c28-b2ba-3242876740b0"
                         },
@@ -236,14 +235,14 @@
                         },
                         {
                           "key": "category",
-                          "value": "3",
+                          "value": "4",
                           "type": "text",
                           "uuid": "cdfd6785-7602-4e55-ae01-046011c8e944"
                         }
                       ]
                     },
                     "url": {
-                      "raw": "http://127.0.0.1:8000/api/products/",
+                      "raw": "http://127.0.0.1:8000/api/products/create/",
                       "protocol": "http",
                       "host": [
                         "127",
@@ -255,6 +254,7 @@
                       "path": [
                         "api",
                         "products",
+                        "create",
                         ""
                       ]
                     }
@@ -346,7 +346,7 @@
                     "method": "DELETE",
                     "header": [],
                     "url": {
-                      "raw": "http://127.0.0.1:8000/api/products/16/",
+                      "raw": "http://127.0.0.1:8000/api/products/22/",
                       "protocol": "http",
                       "host": [
                         "127",
@@ -358,7 +358,7 @@
                       "path": [
                         "api",
                         "products",
-                        "16",
+                        "22",
                         ""
                       ]
                     }
@@ -521,7 +521,7 @@
                   "response": []
                 },
                 {
-                  "name": "New Request",
+                  "name": "Get order by order-id",
                   "request": {
                     "auth": {
                       "type": "bearer",
@@ -637,6 +637,119 @@
                         "api",
                         "coupons",
                         ""
+                      ]
+                    }
+                  },
+                  "response": []
+                },
+                {
+                  "name": "update status",
+                  "request": {
+                    "auth": {
+                      "type": "bearer",
+                      "bearer": [
+                        {
+                          "key": "token",
+                          "value": "{{access_token}}",
+                          "type": "string"
+                        }
+                      ]
+                    },
+                    "method": "PATCH",
+                    "header": [],
+                    "url": {
+                      "raw": "http://127.0.0.1:8000/api/orders/14/update_status/",
+                      "protocol": "http",
+                      "host": [
+                        "127",
+                        "0",
+                        "0",
+                        "1"
+                      ],
+                      "port": "8000",
+                      "path": [
+                        "api",
+                        "orders",
+                        "14",
+                        "update_status",
+                        ""
+                      ]
+                    }
+                  },
+                  "response": []
+                },
+                {
+                  "name": "Update Coupon",
+                  "request": {
+                    "auth": {
+                      "type": "bearer",
+                      "bearer": [
+                        {
+                          "key": "token",
+                          "value": "{{access_token}}",
+                          "type": "string"
+                        }
+                      ]
+                    },
+                    "method": "PATCH",
+                    "header": [],
+                    "body": {
+                      "mode": "raw",
+                      "raw": "{\"code\": \"SAVE10\", \r\n\"discount_type\": \"percentage\", \r\n\"discount_value\": 10, \r\n\"expiry_date\": \"2026-12-31\",\r\n \"usage_limit\": 10}",
+                      "options": {
+                        "raw": {
+                          "language": "json"
+                        }
+                      }
+                    },
+                    "url": {
+                      "raw": "http://127.0.0.1:8000/api/coupons/1/",
+                      "protocol": "http",
+                      "host": [
+                        "127",
+                        "0",
+                        "0",
+                        "1"
+                      ],
+                      "port": "8000",
+                      "path": [
+                        "api",
+                        "coupons",
+                        "1",
+                        ""
+                      ]
+                    }
+                  },
+                  "response": []
+                },
+                {
+                  "name": "Get all Coupons",
+                  "request": {
+                    "auth": {
+                      "type": "bearer",
+                      "bearer": [
+                        {
+                          "key": "token",
+                          "value": "{{access_token}}",
+                          "type": "string"
+                        }
+                      ]
+                    },
+                    "method": "GET",
+                    "header": [],
+                    "url": {
+                      "raw": "http://127.0.0.1:8000/api/coupons",
+                      "protocol": "http",
+                      "host": [
+                        "127",
+                        "0",
+                        "0",
+                        "1"
+                      ],
+                      "port": "8000",
+                      "path": [
+                        "api",
+                        "coupons"
                       ]
                     }
                   },
@@ -1169,7 +1282,7 @@
                   "response": []
                 },
                 {
-                  "name": "Login user placed order",
+                  "name": "user placed order",
                   "protocolProfileBehavior": {
                     "disableBodyPruning": true
                   },
@@ -1244,42 +1357,6 @@
                         "orders",
                         "14",
                         "status-history",
-                        ""
-                      ]
-                    }
-                  },
-                  "response": []
-                },
-                {
-                  "name": "New Request",
-                  "request": {
-                    "auth": {
-                      "type": "bearer",
-                      "bearer": [
-                        {
-                          "key": "token",
-                          "value": "{{access_token}}",
-                          "type": "string"
-                        }
-                      ]
-                    },
-                    "method": "PATCH",
-                    "header": [],
-                    "url": {
-                      "raw": "http://127.0.0.1:8000/api/orders/14/update_status/",
-                      "protocol": "http",
-                      "host": [
-                        "127",
-                        "0",
-                        "0",
-                        "1"
-                      ],
-                      "port": "8000",
-                      "path": [
-                        "api",
-                        "orders",
-                        "14",
-                        "update_status",
                         ""
                       ]
                     }
@@ -1457,7 +1534,7 @@
                     "header": [],
                     "body": {
                       "mode": "raw",
-                      "raw": "{\r\n  \"product\": 5,\r\n  \"quantity\": 1\r\n}",
+                      "raw": "{\r\n  \"product\": 9,\r\n  \"quantity\": 1\r\n}",
                       "options": {
                         "raw": {
                           "language": "json"
@@ -1546,7 +1623,7 @@
                     "method": "DELETE",
                     "header": [],
                     "url": {
-                      "raw": "http://127.0.0.1:8000/api/cart/item/1/remove/",
+                      "raw": "http://127.0.0.1:8000/api/cart/item/14/",
                       "protocol": "http",
                       "host": [
                         "127",
@@ -1559,8 +1636,7 @@
                         "api",
                         "cart",
                         "item",
-                        "1",
-                        "remove",
+                        "14",
                         ""
                       ]
                     }
@@ -1568,7 +1644,7 @@
                   "response": []
                 },
                 {
-                  "name": "Checkout",
+                  "name": "Checkout with/without coupon",
                   "request": {
                     "auth": {
                       "type": "bearer",
@@ -1584,51 +1660,7 @@
                     "header": [],
                     "body": {
                       "mode": "raw",
-                      "raw": "{\r\n  \"coupon_code\": \"SAVE10\"\r\n}",
-                      "options": {
-                        "raw": {
-                          "language": "json"
-                        }
-                      }
-                    },
-                    "url": {
-                      "raw": "http://127.0.0.1:8000/api/cart/checkout/",
-                      "protocol": "http",
-                      "host": [
-                        "127",
-                        "0",
-                        "0",
-                        "1"
-                      ],
-                      "port": "8000",
-                      "path": [
-                        "api",
-                        "cart",
-                        "checkout",
-                        ""
-                      ]
-                    }
-                  },
-                  "response": []
-                },
-                {
-                  "name": "Use Coupon",
-                  "request": {
-                    "auth": {
-                      "type": "bearer",
-                      "bearer": [
-                        {
-                          "key": "token",
-                          "value": "{{access_token}}",
-                          "type": "string"
-                        }
-                      ]
-                    },
-                    "method": "POST",
-                    "header": [],
-                    "body": {
-                      "mode": "raw",
-                      "raw": "{\"coupon_code\": \"SAVE10\"}",
+                      "raw": "{\r\n//   \"coupon_code\": \"SAVE10\"\r\n}",
                       "options": {
                         "raw": {
                           "language": "json"
